@@ -69,18 +69,17 @@ const hasDates = (
 const earlier = (day: string, other: string) =>
   !day || other < day ? other : day;
 
-const findUnrecognized = (rows: unknown[]): Calendar['unrecognized'] =>
-  rows.filter(isRecord).flatMap((event) => {
-    const { cycle, name } = event;
-    if (
-      cycle !== 'first' ||
-      typeof name !== 'string' ||
-      modeOf(name) ||
-      !sessionLike.test(name)
-    )
-      return [];
-    return [{ ends: hasDates(event) ? event.ends : null, name }];
-  });
+const findUnrecognized = (rows: unknown[]) => {
+  const found: Calendar['unrecognized'] = [];
+  for (const event of rows) {
+    if (!isRecord(event) || event['cycle'] !== 'first') continue;
+    const { name } = event;
+    if (typeof name !== 'string' || modeOf(name)) continue;
+    if (sessionLike.test(name))
+      found.push({ ends: hasDates(event) ? event.ends : null, name });
+  }
+  return found;
+};
 
 export const parseCalendar = (payload: unknown): Calendar | null => {
   if (!isRecord(payload) || !Array.isArray(payload['data'])) return null;

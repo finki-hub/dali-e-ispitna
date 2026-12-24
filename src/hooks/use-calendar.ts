@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { type CalendarFailure, reportCalendarFailure } from '@/lib/analytics';
 import {
   awaitsDates,
   type Calendar,
@@ -18,6 +19,21 @@ const cachedCalendar = () => {
   } catch {
     return null;
   }
+};
+
+const failureOf = (error: unknown): CalendarFailure => {
+  if (error instanceof SyntaxError) return 'invalid';
+  return error instanceof DOMException && error.name === 'TimeoutError'
+    ? 'timeout'
+    : 'network';
+};
+
+const reportFailure = (reason: CalendarFailure) => {
+  const cached = cachedCalendar();
+  reportCalendarFailure(
+    reason,
+    cached !== null && sessionStatus(cached, Date.now()) !== null,
+  );
 };
 
 export const useCalendar = (mode?: Mode) => {
@@ -60,7 +76,10 @@ export const useCalendar = (mode?: Mode) => {
             AbortSignal.timeout(10_000),
           ]),
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          reportFailure('http');
+          return;
+        }
         const payload: unknown = await response.json();
         const next = parseCalendar(payload);
         if (next && !controller.signal.aborted) {
@@ -68,8 +87,12 @@ export const useCalendar = (mode?: Mode) => {
           setCalendar(next);
           writeStorage(cacheKey, JSON.stringify(payload));
         }
-      } catch {
+        if (!next) reportFailure('invalid');
+        else if (!sessionStatus(next, Date.now()))
+          reportCalendarFailure('no_status', false);
+      } catch (error) {
         // Keep the last successful import. sessionStatus checks its age.
+        if (!controller.signal.aborted) reportFailure(failureOf(error));
       } finally {
         if (!controller.signal.aborted) {
           setRefreshed(succeeded);

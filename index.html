@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="mk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ФИНКИ Хаб / Дали е испитна?</title>
+    <link rel="preconnect" href="https://data.finki-hub.com" crossorigin />
+    <meta name="description" content="Провери дали е во тек испитна сесија или колоквиумска недела и кога почнува или завршува според академскиот календар на ФИНКИ за прв циклус студии." />
+    <meta name="author" content="ФИНКИ Хаб" />
+
+    <meta property="og:title" content="ФИНКИ Хаб / Дали е испитна?" />
+    <meta property="og:description" content="Провери дали е во тек испитна сесија или колоквиумска недела и кога почнува или завршува според академскиот календар на ФИНКИ за прв циклус студии." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dalieispitna.finki-hub.com" />
+    <meta property="og:site_name" content="ФИНКИ Хаб" />
+    <meta property="og:locale" content="mk_MK" />
+    <meta property="og:image" content="https://dalieispitna.finki-hub.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ФИНКИ Хаб / Дали е испитна или колоквиумска?" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ФИНКИ Хаб / Дали е испитна?" />
+    <meta name="twitter:description" content="Провери дали е во тек испитна сесија или колоквиумска недела и кога почнува или завршува според академскиот календар на ФИНКИ за прв циклус студии." />
+    <meta name="twitter:image" content="https://dalieispitna.finki-hub.com/og-image.png" />
+    <meta name="twitter:image:alt" content="ФИНКИ Хаб / Дали е испитна или колоквиумска?" />
+
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {}
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.kbTheme = theme;
+      })();
+    </script>
+
+    <link rel="canonical" href="https://dalieispitna.finki-hub.com" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "ФИНКИ Хаб / Дали е испитна?",
+        "alternateName": "FINKI Hub / Is it exam season?",
+        "url": "https://dalieispitna.finki-hub.com/",
+        "inLanguage": "mk",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://finki-hub.com/#organization",
+          "name": "ФИНКИ Хаб",
+          "url": "https://finki-hub.com/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

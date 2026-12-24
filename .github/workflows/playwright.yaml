@@ -1,0 +1,22 @@
+name: Playwright
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: finki-hub/.github/.github/workflows/playwright.yaml@main
+    with:
+      node-version: "26"
+      # Keep the image tag equal to @playwright/test in package-lock.json;
+      # src/lib/repo-config.test.ts fails when they drift.
+      container-image: mcr.microsoft.com/playwright:v1.66.0-noble
+      playwright-install-command: npx --no-install playwright install chromium
+      test-command: npm run test:e2e

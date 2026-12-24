@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dalieispitna.finki-hub.com/sitemap.xml

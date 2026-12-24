@@ -1,0 +1,24 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tsc:
+    uses: finki-hub/.github/.github/workflows/tsc.yaml@main
+    with:
+      node-version: "26"
+    secrets: inherit
+
+  eslint:
+    uses: finki-hub/.github/.github/workflows/eslint.yaml@main
+    with:
+      node-version: "26"
+    secrets: inherit

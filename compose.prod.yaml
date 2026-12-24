@@ -1,0 +1,8 @@
+name: finki-hub-dali-e-ispitna
+
+services:
+  site:
+    image: ghcr.io/finki-hub/dali-e-ispitna:latest
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+*.tsbuildinfo
+.eslintcache
+coverage
+
+# Local environment files
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# VCS and editor
+.git
+.gitignore
+.github
+.vscode
+.claude
+
+# Test output and logs
+test-results
+playwright-report
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile
+.dockerignore

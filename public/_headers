@@ -1,0 +1,18 @@
+# Security headers for every page. The script-src hash is the inline theme
+# script in index.html; src/lib/security-headers.test.ts fails when they drift.
+# connect-src allows the calendar and PostHog; change it if VITE_POSTHOG_HOST points elsewhere.
+# cloudflareinsights.com is Cloudflare Web Analytics, which Pages injects.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-VIGzkMdtybGXkp0haMOlIpuL8r4pPfs5gvDTZ7qtdCo=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://data.finki-hub.com https://*.posthog.com https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Only the canonical host is indexed; preview and alias hosts serve the same pages.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

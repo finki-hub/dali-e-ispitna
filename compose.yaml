@@ -1,0 +1,11 @@
+name: finki-hub-dali-e-ispitna-dev
+
+services:
+  site:
+    build:
+      context: .
+    image: finki-hub/dali-e-ispitna:latest
+    ports:
+      - "8080:8080"
+    pull_policy: never
+    restart: unless-stopped

@@ -21,6 +21,7 @@ test('keeps only public page data and anonymous identifiers', () => {
   expect(result?.properties).toMatchObject({
     $current_url: `${location.origin}/`,
     distinct_id: event.properties.distinct_id,
+    referrer_kind: 'direct',
     service: 'dali-e-ispitna',
   });
   expect(result?.properties).not.toHaveProperty('$referrer');
@@ -36,4 +37,43 @@ test('keeps numeric web vitals without DOM or attribution data', () => {
   expect(result?.properties['$web_vitals_LCP_value']).toBe(140);
   expect(result?.properties).not.toHaveProperty('$web_vitals_LCP_event');
   expect(sanitizeEvent({ ...data, properties: {} }, 'example')).toBeNull();
+});
+
+const failure = (properties: Record<string, unknown>) =>
+  sanitizeEvent(
+    { ...event, event: 'calendar_load_failed', properties },
+    'example',
+  );
+
+test('keeps only known reasons of a failed calendar load', () => {
+  const result = failure({
+    has_answer: true,
+    message: 'private',
+    reason: 'timeout',
+  });
+  expect(result?.properties).toMatchObject({
+    has_answer: true,
+    reason: 'timeout',
+  });
+  expect(result?.properties).not.toHaveProperty('message');
+  expect(failure({ has_answer: true, reason: 'private' })).toBeNull();
+  expect(failure({ reason: 'http' })).toBeNull();
+});
+
+test('rebuilds an error without its message', () => {
+  const result = sanitizeEvent(
+    {
+      ...event,
+      event: '$exception',
+      properties: {
+        $exception_list: [{ type: 'TypeError', value: 'private' }],
+      },
+    },
+    'example',
+  );
+  expect(result?.properties).toMatchObject({
+    $exception_fingerprint: 'dali-e-ispitna:TypeError',
+    $exception_list: [{ type: 'TypeError', value: 'Redacted' }],
+  });
+  expect(JSON.stringify(result)).not.toContain('private');
 });

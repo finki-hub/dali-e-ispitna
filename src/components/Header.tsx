@@ -43,6 +43,7 @@ export const Header = ({ language, onLanguageChange }: HeaderProps) => (
       </h1>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <IconLink
+          className="max-[360px]:hidden"
           href={REPO_URL}
           rel="noopener noreferrer"
           target="_blank"

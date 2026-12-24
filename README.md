@@ -11,6 +11,8 @@ npm run dev
 
 Run `npm run build` to generate the production site in `dist/`.
 
+Run `npm run check:calendar` to check that the site can read the live calendar. GitHub Actions runs the same check every day.
+
 ## License
 
 [MIT](LICENSE)

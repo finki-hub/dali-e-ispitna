@@ -88,7 +88,10 @@ export const useCalendar = (mode?: Mode) => {
           writeStorage(cacheKey, JSON.stringify(payload));
         }
         if (!next) reportFailure('invalid');
-        else if (!sessionStatus(next, Date.now()))
+        else if (
+          !sessionStatus(next, Date.now()) &&
+          !awaitsDates(next, Date.now())
+        )
           reportCalendarFailure('no_status', false);
       } catch (error) {
         // Keep the last successful import. sessionStatus checks its age.

@@ -13,6 +13,8 @@ const mk = {
   app: { skipToContent: 'Прескокни до содржината' },
   calendar: 'Академски календар',
   days: 'за {days} дена',
+  // For 21, 31, 101 and so on, but not 11 or 111.
+  daysEndingInOne: 'за {days} ден',
   description:
     'Провери дали е во тек испитна сесија или колоквиумска недела и кога почнува или завршува според академскиот календар на ФИНКИ за прв циклус студии.',
   exams: {
@@ -45,6 +47,7 @@ const mk = {
   today: 'денес',
   tomorrow: 'утре',
   unavailable: 'Нема достапни податоци за денес.',
+  unpublished: 'Следните датуми сѐ уште не се објавени.',
   yes: 'ДА',
 };
 
@@ -52,6 +55,7 @@ const en = {
   app: { skipToContent: 'Skip to content' },
   calendar: 'Academic calendar',
   days: 'in {days} days',
+  daysEndingInOne: 'in {days} days',
   description:
     'Check whether exam season or midterm week is underway and when it starts or ends, based on the FCSE undergraduate academic calendar.',
   exams: {
@@ -84,6 +88,7 @@ const en = {
   today: 'today',
   tomorrow: 'tomorrow',
   unavailable: 'No calendar data available for today.',
+  unpublished: 'The next dates have not been published yet.',
   yes: 'YES',
 };
 
@@ -91,6 +96,7 @@ const sq = {
   app: { skipToContent: 'Kalo te përmbajtja' },
   calendar: 'Kalendari akademik',
   days: 'pas {days} ditësh',
+  daysEndingInOne: 'pas {days} ditësh',
   description:
     'Kontrollo nëse po zhvillohet afati i provimeve apo java e kolokuiumeve dhe kur fillon ose mbaron sipas kalendarit akademik të ciklit të parë në FINKI.',
   exams: {
@@ -123,6 +129,7 @@ const sq = {
   today: 'sot',
   tomorrow: 'nesër',
   unavailable: 'Nuk ka të dhëna për sot.',
+  unpublished: 'Datat e ardhshme ende nuk janë publikuar.',
   yes: 'PO',
 };
 
@@ -130,6 +137,7 @@ const tr = {
   app: { skipToContent: 'İçeriğe geç' },
   calendar: 'Akademik takvim',
   days: '{days} gün sonra',
+  daysEndingInOne: '{days} gün sonra',
   description:
     'FINKI lisans akademik takvimine göre sınav döneminin veya vize haftasının devam edip etmediğini, ne zaman başlayıp biteceğini öğren.',
   exams: {
@@ -162,6 +170,7 @@ const tr = {
   today: 'bugün',
   tomorrow: 'yarın',
   unavailable: 'Bugün için takvim bilgisi yok.',
+  unpublished: 'Sonraki tarihler henüz yayımlanmadı.',
   yes: 'EVET',
 };
 
@@ -227,5 +236,7 @@ export const subscribeLanguage = (listener: () => void): (() => void) => {
 export const countdown = (days: number) => {
   if (days === 0) return t.today;
   if (days === 1) return t.tomorrow;
-  return t.days.replace('{days}', () => String(days));
+  const endsInOne = days % 10 === 1 && days % 100 !== 11;
+  const copy = endsInOne ? t.daysEndingInOne : t.days;
+  return copy.replace('{days}', () => String(days));
 };

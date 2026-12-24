@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 
 import { type CalendarFailure, reportCalendarFailure } from '@/lib/analytics';
 import {
+  awaitsDates,
   type Calendar,
   type Mode,
   parseCalendar,
   sessionStatus,
 } from '@/lib/calendar';
+import { CALENDAR_URL } from '@/lib/constants';
 import { readStorage, writeStorage } from '@/lib/safe-storage';
 
-const url =
-  'https://data.finki-hub.com/items/academic_calendar?fields=cycle,name,starts,ends,imported_at&filter[cycle][_eq]=first&sort=starts&limit=-1';
 const cacheKey = 'exam-calendar-v1';
 
 const cachedCalendar = () => {
@@ -39,6 +39,7 @@ const reportFailure = (reason: CalendarFailure) => {
 export const useCalendar = (mode?: Mode) => {
   const [calendar, setCalendar] = useState<Calendar | null>(cachedCalendar);
   const [now, setNow] = useState(Date.now);
+  const [refreshed, setRefreshed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
@@ -67,8 +68,9 @@ export const useCalendar = (mode?: Mode) => {
   useEffect(() => {
     const controller = new AbortController();
     const refresh = async () => {
+      let succeeded = false;
       try {
-        const response = await fetch(url, {
+        const response = await fetch(CALENDAR_URL, {
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(10_000),
@@ -81,6 +83,7 @@ export const useCalendar = (mode?: Mode) => {
         const payload: unknown = await response.json();
         const next = parseCalendar(payload);
         if (next && !controller.signal.aborted) {
+          succeeded = true;
           setCalendar(next);
           writeStorage(cacheKey, JSON.stringify(payload));
         }
@@ -91,7 +94,10 @@ export const useCalendar = (mode?: Mode) => {
         // Keep the last successful import. sessionStatus checks its age.
         if (!controller.signal.aborted) reportFailure(failureOf(error));
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setRefreshed(succeeded);
+          setLoading(false);
+        }
       }
     };
     void refresh();
@@ -101,6 +107,9 @@ export const useCalendar = (mode?: Mode) => {
   }, [attempt]);
 
   return {
+    // A cached calendar cannot tell whether new dates are out.
+    awaitingDates:
+      refreshed && calendar !== null && awaitsDates(calendar, now, mode),
     loading,
     retry: () => {
       setLoading(true);

@@ -1,8 +1,15 @@
 /* eslint-disable camelcase -- Fixtures match the public Directus field names. */
 import { expect, test } from 'vitest';
 
-import { dateRange, type Mode, parseCalendar, sessionStatus } from './calendar';
-import { translations } from './i18n';
+import {
+  awaitsDates,
+  dateRange,
+  type Mode,
+  parseCalendar,
+  sessionStatus,
+  skippedSessions,
+} from './calendar';
+import { countdown, translations } from './i18n';
 
 const times = [
   { ends: '2026-06-04', name: 'Втори парцијални испити', starts: '2026-05-26' },
@@ -18,6 +25,7 @@ const times = [
     starts: '2026-12-24',
   },
 ];
+const at = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
 const statusAt = (iso: string, mode?: Mode, imported = iso) => {
   const data = times.map((event) => ({
     cycle: 'first',
@@ -25,10 +33,7 @@ const statusAt = (iso: string, mode?: Mode, imported = iso) => {
     ...event,
   }));
   const calendar = parseCalendar({ data });
-  return (
-    calendar &&
-    sessionStatus(calendar, Temporal.Instant.from(iso).epochMilliseconds, mode)
-  );
+  return calendar && sessionStatus(calendar, at(iso), mode);
 };
 
 test('counts days across daylight saving and accepts the June spelling', () => {
@@ -132,6 +137,102 @@ test('rejects missing or malformed dates', () => {
       ],
     }),
   ).toBeNull();
+});
+
+test('skips broken events that are not sessions', () => {
+  const session = {
+    cycle: 'first',
+    ends: '2027-02-12',
+    imported_at: '2027-01-20T00:00Z',
+    name: 'Прва испитна сесија',
+    starts: '2027-01-18',
+  };
+  const holiday = { ...session, ends: null, name: 'Неработен ден' };
+  expect(parseCalendar({ data: [holiday, session] })).toEqual(
+    parseCalendar({ data: [session] }),
+  );
+  expect(
+    parseCalendar({ data: [session, { ...session, ends: null }] }),
+  ).toBeNull();
+});
+
+test('tells unpublished dates apart from a calendar it cannot use', () => {
+  const calendar = parseCalendar({
+    data: [
+      {
+        cycle: 'first',
+        ends: '2027-06-01',
+        imported_at: '2027-06-10T00:00Z',
+        name: 'Колоквиумска недела',
+        starts: '2027-05-25',
+      },
+      {
+        cycle: 'first',
+        ends: '2027-07-02',
+        imported_at: '2027-06-10T00:00Z',
+        name: 'Втора испитна сесија',
+        starts: '2027-06-02',
+      },
+    ],
+  });
+  if (!calendar) throw new Error('Expected a calendar');
+  const now = at('2027-06-10T12:00Z');
+  expect(awaitsDates(calendar, now, 'midterms')).toBe(true);
+  expect(awaitsDates(calendar, now, 'exams')).toBe(false);
+  expect(awaitsDates(calendar, now)).toBe(false);
+  // A stale import or a day before the calendar says nothing about new dates.
+  expect(awaitsDates(calendar, at('2027-06-20T12:00Z'), 'midterms')).toBe(
+    false,
+  );
+  expect(awaitsDates(calendar, at('2027-05-01T12:00Z'), 'midterms')).toBe(
+    false,
+  );
+});
+
+test('does not call skipped sessions unpublished', () => {
+  const session = {
+    cycle: 'first',
+    ends: '2027-07-02',
+    imported_at: '2027-07-10T00:00Z',
+    name: 'Втора испитна сесија',
+    starts: '2027-06-02',
+  };
+  const now = at('2027-07-10T12:00Z');
+  const check = (name: string, ends: null | string) => {
+    const calendar = parseCalendar({
+      data: [session, { ...session, ends, name }],
+    });
+    if (!calendar) throw new Error('Expected a calendar');
+    return {
+      awaits: awaitsDates(calendar, now),
+      skipped: skippedSessions(calendar, now),
+    };
+  };
+  const renamed = 'Трета испитна сесија (август)';
+  const unclear = { awaits: false, skipped: [renamed] };
+  const clear = { awaits: true, skipped: [] };
+  expect(check(renamed, '2027-09-24')).toEqual(unclear);
+  expect(check(renamed, null)).toEqual(unclear);
+  // Neither a finished period nor registration can hide upcoming dates.
+  expect(check(renamed, '2027-07-09')).toEqual(clear);
+  expect(check('Пријавување на испити за јунска сесија', '2027-09-24')).toEqual(
+    clear,
+  );
+  expect(check('Неработен ден', null)).toEqual(clear);
+});
+
+test('uses the Macedonian singular for numbers ending in one', () => {
+  expect([2, 11, 21, 25, 101, 111, 121].map((days) => countdown(days))).toEqual(
+    [
+      'за 2 дена',
+      'за 11 дена',
+      'за 21 ден',
+      'за 25 дена',
+      'за 101 ден',
+      'за 111 дена',
+      'за 121 ден',
+    ],
+  );
 });
 
 test('formats Macedonian dates even without locale data', () => {

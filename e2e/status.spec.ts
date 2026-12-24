@@ -117,6 +117,36 @@ test('offers retry on failure and reuses a recent calendar on reload', async ({
   await expect(page.getByText('утре')).toBeVisible();
 });
 
+test('says when the next dates are not published yet', async ({ page }) => {
+  const data = json.data.filter(
+    (event) => event.name !== 'Колоквиумска недела',
+  );
+  let online = true;
+  await page.route(endpoint, (route) =>
+    online ? route.fulfill({ json: { data } }) : route.abort(),
+  );
+  await page.goto('/?mode=midterms');
+  const main = page.getByRole('main');
+  const unpublished = main.getByText('Следните датуми сѐ уште не се објавени.');
+  const retry = main.getByRole('button', { name: 'Обиди се повторно' });
+  await expect(unpublished).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Академски календар' }),
+  ).toBeVisible();
+  await expect(retry).toHaveCount(0);
+
+  // The cached calendar cannot tell whether new dates are out.
+  online = false;
+  await page.reload();
+  await expect(
+    main.getByText('Нема достапни податоци за денес.'),
+  ).toBeVisible();
+  await expect(unpublished).toHaveCount(0);
+  online = true;
+  await retry.click();
+  await expect(unpublished).toBeVisible();
+});
+
 test('fits the screen and passes accessibility checks in both themes', async ({
   page,
 }) => {

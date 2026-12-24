@@ -11,10 +11,12 @@ const source =
   'https://finki.ukim.mk/studii-2/akademski-resursi-i-raspored/akademski-kalendar/';
 
 const Session = ({
+  awaitingDates,
   loading,
   retry,
   status,
 }: {
+  awaitingDates: boolean;
   loading: boolean;
   retry: () => void;
   status: null | Status;
@@ -30,19 +32,23 @@ const Session = ({
       </p>
     ) : (
       <div className="flex flex-col items-center gap-4">
-        <p className="text-lg font-medium">{t.unavailable}</p>
-        <Button
-          className="cursor-pointer"
-          onClick={retry}
-          type="button"
-          variant="outline"
-        >
-          <RefreshCw
-            aria-hidden="true"
-            className="size-4"
-          />
-          {t.retry}
-        </Button>
+        <p className="text-lg font-medium">
+          {awaitingDates ? t.unpublished : t.unavailable}
+        </p>
+        {!awaitingDates && (
+          <Button
+            className="cursor-pointer"
+            onClick={retry}
+            type="button"
+            variant="outline"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className="size-4"
+            />
+            {t.retry}
+          </Button>
+        )}
         <a
           className="text-sm text-primary underline underline-offset-4"
           href={source}
@@ -82,7 +88,7 @@ const Session = ({
 
 export const ExamStatus = () => {
   const [selected, onChange] = useQueryChoice('mode', modes);
-  const { loading, retry, status } = useCalendar(selected);
+  const { awaitingDates, loading, retry, status } = useCalendar(selected);
   const mode = selected ?? status?.mode ?? 'exams';
 
   return (
@@ -98,6 +104,7 @@ export const ExamStatus = () => {
         className="row-span-2 grid grid-rows-subgrid justify-items-center pt-6 sm:pt-8"
       >
         <Session
+          awaitingDates={awaitingDates}
           loading={loading}
           retry={retry}
           status={status}

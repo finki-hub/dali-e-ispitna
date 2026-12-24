@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 
 import {
+  awaitsDates,
   type Calendar,
   type Mode,
   parseCalendar,
   sessionStatus,
 } from '@/lib/calendar';
+import { CALENDAR_URL } from '@/lib/constants';
 import { readStorage, writeStorage } from '@/lib/safe-storage';
 
-const url =
-  'https://data.finki-hub.com/items/academic_calendar?fields=cycle,name,starts,ends,imported_at&filter[cycle][_eq]=first&sort=starts&limit=-1';
 const cacheKey = 'exam-calendar-v1';
 
 const cachedCalendar = () => {
@@ -52,7 +52,7 @@ export const useCalendar = (mode?: Mode) => {
     const controller = new AbortController();
     const refresh = async () => {
       try {
-        const response = await fetch(url, {
+        const response = await fetch(CALENDAR_URL, {
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(10_000),
@@ -78,6 +78,7 @@ export const useCalendar = (mode?: Mode) => {
   }, [attempt]);
 
   return {
+    awaitingDates: calendar !== null && awaitsDates(calendar, now, mode),
     loading,
     retry: () => {
       setLoading(true);

@@ -117,6 +117,22 @@ test('offers retry on failure and reuses a recent calendar on reload', async ({
   await expect(page.getByText('утре')).toBeVisible();
 });
 
+test('says when the next dates are not published yet', async ({ page }) => {
+  const data = json.data.filter(
+    (event) => event.name !== 'Колоквиумска недела',
+  );
+  await page.route(endpoint, (route) => route.fulfill({ json: { data } }));
+  await page.goto('/?mode=midterms');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Следните датуми сѐ уште не се објавени.');
+  await expect(
+    main.getByRole('link', { name: 'Академски календар' }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Обиди се повторно' }),
+  ).toHaveCount(0);
+});
+
 test('fits the screen and passes accessibility checks in both themes', async ({
   page,
 }) => {

@@ -36,6 +36,7 @@
   "scripts": {
     "build": "tsc -b && vite build",
     "check": "tsc --noEmit",
+    "check:calendar": "node scripts/check-calendar.ts",
     "dev": "vite",
     "format": "eslint . --fix",
     "lint": "eslint . --cache",

@@ -41,6 +41,35 @@ const sessionName = /(?:^|\s)ис?питна сесија$/iu;
 
 const midtermName = /(?:^|\s)(?:колоквиумска недела|парцијални испити)$/iu;
 
+const modeOf = (name: string): Mode | undefined => {
+  const label = name.trim().replaceAll(/\s+/gu, ' ');
+  if (sessionName.test(label)) return 'exams';
+  return midtermName.test(label) ? 'midterms' : undefined;
+};
+
+// Names that look like a session but that modeOf does not recognize. The site
+// would skip such a period, so scripts/check-calendar.ts reports them.
+const sessionLike = /сесиј|колокви|парцијал/iu;
+export const isUnrecognizedSession = (name: string) =>
+  sessionLike.test(name) && !modeOf(name);
+
+type Dates = Period & { imported_at: string };
+const hasDates = (
+  event: Record<string, unknown>,
+): event is Dates & Record<string, unknown> => {
+  const { ends, imported_at: imported, starts } = event;
+  return (
+    typeof imported === 'string' &&
+    Number.isFinite(Date.parse(imported)) &&
+    isDate(starts) &&
+    isDate(ends) &&
+    starts <= ends
+  );
+};
+
+const earlier = (day: string, other: string) =>
+  !day || other < day ? other : day;
+
 export const parseCalendar = (payload: unknown): Calendar | null => {
   if (!isRecord(payload) || !Array.isArray(payload['data'])) return null;
   const rows: unknown[] = payload['data'];
@@ -49,40 +78,43 @@ export const parseCalendar = (payload: unknown): Calendar | null => {
   let importedAt = Infinity;
   const sessions: Calendar['sessions'] = [];
   for (const event of rows) {
-    if (!isRecord(event)) return null;
+    if (!isRecord(event) || typeof event['name'] !== 'string') return null;
     if (event['cycle'] !== 'first') continue;
-    const { ends, imported_at: imported, name, starts } = event;
-    if (
-      typeof name !== 'string' ||
-      typeof imported !== 'string' ||
-      !isDate(starts) ||
-      !isDate(ends) ||
-      starts > ends ||
-      !Number.isFinite(Date.parse(imported))
-    )
-      return null;
+    const mode = modeOf(event['name']);
+    if (!hasDates(event)) {
+      // Only a broken session can make the answer wrong.
+      if (mode) return null;
+      continue;
+    }
+    const { ends, imported_at: imported, starts } = event;
 
-    if (!firstDay || starts < firstDay) firstDay = starts;
+    firstDay = earlier(firstDay, starts);
     importedAt = Math.min(importedAt, Date.parse(imported));
-    const label = name.trim().replaceAll(/\s+/gu, ' ');
-    if (sessionName.test(label)) sessions.push({ ends, mode: 'exams', starts });
-    else if (midtermName.test(label))
-      sessions.push({ ends, mode: 'midterms', starts });
+    if (mode) sessions.push({ ends, mode, starts });
   }
   if (sessions.length === 0) return null;
   sessions.sort((a, b) => byDate.compare(a.starts, b.starts));
   return { firstDay, importedAt, sessions };
 };
 
-export const sessionStatus = (calendar: Calendar, now: number, mode?: Mode) => {
-  const today = dateInSkopje(now);
-  // A failed daily import can leave the last successful rows in Directus.
-  if (now - calendar.importedAt > 3 * dayMs || today < calendar.firstDay)
-    return null;
+// A failed daily import can leave the last successful rows in Directus.
+const isUsable = (calendar: Calendar, now: number) =>
+  now - calendar.importedAt <= 3 * dayMs &&
+  dateInSkopje(now) >= calendar.firstDay;
 
-  const session = calendar.sessions.find(
+const nextSession = (calendar: Calendar, today: string, mode?: Mode) =>
+  calendar.sessions.find(
     (period) => period.ends >= today && (!mode || period.mode === mode),
   );
+
+// The calendar is current, but its last period of this kind is over.
+export const awaitsDates = (calendar: Calendar, now: number, mode?: Mode) =>
+  isUsable(calendar, now) && !nextSession(calendar, dateInSkopje(now), mode);
+
+export const sessionStatus = (calendar: Calendar, now: number, mode?: Mode) => {
+  if (!isUsable(calendar, now)) return null;
+  const today = dateInSkopje(now);
+  const session = nextSession(calendar, today, mode);
   if (!session) return null;
   const active = session.starts <= today;
   const boundary = active ? session.ends : session.starts;

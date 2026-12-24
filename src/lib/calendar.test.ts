@@ -4,10 +4,10 @@ import { expect, test } from 'vitest';
 import {
   awaitsDates,
   dateRange,
-  isUnrecognizedSession,
   type Mode,
   parseCalendar,
   sessionStatus,
+  skippedSessions,
 } from './calendar';
 import { countdown, translations } from './i18n';
 
@@ -189,11 +189,36 @@ test('tells unpublished dates apart from a calendar it cannot use', () => {
   );
 });
 
-test('reports session names that the site would skip', () => {
-  for (const { name } of times) expect(isUnrecognizedSession(name)).toBe(false);
-  expect(isUnrecognizedSession('Пријавување испити')).toBe(false);
-  expect(isUnrecognizedSession('Прва испитна сесија (јануари)')).toBe(true);
-  expect(isUnrecognizedSession('Колоквиуми')).toBe(true);
+test('does not call skipped sessions unpublished', () => {
+  const session = {
+    cycle: 'first',
+    ends: '2027-07-02',
+    imported_at: '2027-07-10T00:00Z',
+    name: 'Втора испитна сесија',
+    starts: '2027-06-02',
+  };
+  const now = at('2027-07-10T12:00Z');
+  const check = (name: string, ends: null | string) => {
+    const calendar = parseCalendar({
+      data: [session, { ...session, ends, name }],
+    });
+    if (!calendar) throw new Error('Expected a calendar');
+    return {
+      awaits: awaitsDates(calendar, now),
+      skipped: skippedSessions(calendar, now),
+    };
+  };
+  const renamed = 'Трета испитна сесија (август)';
+  const unclear = { awaits: false, skipped: [renamed] };
+  const clear = { awaits: true, skipped: [] };
+  expect(check(renamed, '2027-09-24')).toEqual(unclear);
+  expect(check(renamed, null)).toEqual(unclear);
+  // Neither a finished period nor registration can hide upcoming dates.
+  expect(check(renamed, '2027-07-09')).toEqual(clear);
+  expect(check('Пријавување на испити за јунска сесија', '2027-09-24')).toEqual(
+    clear,
+  );
+  expect(check('Неработен ден', null)).toEqual(clear);
 });
 
 test('uses the Macedonian singular for numbers ending in one', () => {

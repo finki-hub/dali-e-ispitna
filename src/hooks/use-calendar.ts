@@ -23,6 +23,7 @@ const cachedCalendar = () => {
 export const useCalendar = (mode?: Mode) => {
   const [calendar, setCalendar] = useState<Calendar | null>(cachedCalendar);
   const [now, setNow] = useState(Date.now);
+  const [refreshed, setRefreshed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
@@ -51,6 +52,7 @@ export const useCalendar = (mode?: Mode) => {
   useEffect(() => {
     const controller = new AbortController();
     const refresh = async () => {
+      let succeeded = false;
       try {
         const response = await fetch(CALENDAR_URL, {
           signal: AbortSignal.any([
@@ -62,13 +64,17 @@ export const useCalendar = (mode?: Mode) => {
         const payload: unknown = await response.json();
         const next = parseCalendar(payload);
         if (next && !controller.signal.aborted) {
+          succeeded = true;
           setCalendar(next);
           writeStorage(cacheKey, JSON.stringify(payload));
         }
       } catch {
         // Keep the last successful import. sessionStatus checks its age.
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setRefreshed(succeeded);
+          setLoading(false);
+        }
       }
     };
     void refresh();
@@ -78,7 +84,9 @@ export const useCalendar = (mode?: Mode) => {
   }, [attempt]);
 
   return {
-    awaitingDates: calendar !== null && awaitsDates(calendar, now, mode),
+    // A cached calendar cannot tell whether new dates are out.
+    awaitingDates:
+      refreshed && calendar !== null && awaitsDates(calendar, now, mode),
     loading,
     retry: () => {
       setLoading(true);

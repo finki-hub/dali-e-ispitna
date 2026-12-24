@@ -19,6 +19,8 @@ export type Calendar = {
   firstDay: string;
   importedAt: number;
   sessions: Array<Period & { mode: Mode }>;
+  // Likely sessions with a name modeOf does not know; null marks broken dates.
+  unrecognized: Array<{ ends: null | string; name: string }>;
 };
 
 export type Mode = (typeof modes)[number];
@@ -47,11 +49,8 @@ const modeOf = (name: string): Mode | undefined => {
   return midtermName.test(label) ? 'midterms' : undefined;
 };
 
-// Names that look like a session but that modeOf does not recognize. The site
-// would skip such a period, so scripts/check-calendar.ts reports them.
-const sessionLike = /сесиј|колокви|парцијал/iu;
-export const isUnrecognizedSession = (name: string) =>
-  sessionLike.test(name) && !modeOf(name);
+// Registration periods can name the session they are for.
+const sessionLike = /^(?!\s*пријавување).*(?:сесиј|колокви|парцијал)/iu;
 
 type Dates = Period & { imported_at: string };
 const hasDates = (
@@ -69,6 +68,19 @@ const hasDates = (
 
 const earlier = (day: string, other: string) =>
   !day || other < day ? other : day;
+
+const findUnrecognized = (rows: unknown[]): Calendar['unrecognized'] =>
+  rows.filter(isRecord).flatMap((event) => {
+    const { cycle, name } = event;
+    if (
+      cycle !== 'first' ||
+      typeof name !== 'string' ||
+      modeOf(name) ||
+      !sessionLike.test(name)
+    )
+      return [];
+    return [{ ends: hasDates(event) ? event.ends : null, name }];
+  });
 
 export const parseCalendar = (payload: unknown): Calendar | null => {
   if (!isRecord(payload) || !Array.isArray(payload['data'])) return null;
@@ -94,11 +106,16 @@ export const parseCalendar = (payload: unknown): Calendar | null => {
   }
   if (sessions.length === 0) return null;
   sessions.sort((a, b) => byDate.compare(a.starts, b.starts));
-  return { firstDay, importedAt, sessions };
+  return {
+    firstDay,
+    importedAt,
+    sessions,
+    unrecognized: findUnrecognized(rows),
+  };
 };
 
 // A failed daily import can leave the last successful rows in Directus.
-const isUsable = (calendar: Calendar, now: number) =>
+export const isUsable = (calendar: Calendar, now: number) =>
   now - calendar.importedAt <= 3 * dayMs &&
   dateInSkopje(now) >= calendar.firstDay;
 
@@ -107,9 +124,19 @@ const nextSession = (calendar: Calendar, today: string, mode?: Mode) =>
     (period) => period.ends >= today && (!mode || period.mode === mode),
   );
 
+// Names of current or upcoming periods that the site skips.
+export const skippedSessions = (calendar: Calendar, now: number) => {
+  const today = dateInSkopje(now);
+  return calendar.unrecognized
+    .filter(({ ends }) => ends === null || ends >= today)
+    .map(({ name }) => name);
+};
+
 // The calendar is current, but its last period of this kind is over.
 export const awaitsDates = (calendar: Calendar, now: number, mode?: Mode) =>
-  isUsable(calendar, now) && !nextSession(calendar, dateInSkopje(now), mode);
+  isUsable(calendar, now) &&
+  !nextSession(calendar, dateInSkopje(now), mode) &&
+  skippedSessions(calendar, now).length === 0;
 
 export const sessionStatus = (calendar: Calendar, now: number, mode?: Mode) => {
   if (!isUsable(calendar, now)) return null;

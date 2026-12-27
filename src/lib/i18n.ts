@@ -84,7 +84,7 @@ const en = {
     'January February March April May June July August September October November December',
   no: 'NO',
   retry: 'Try again',
-  source: 'FINKI undergraduate academic calendar',
+  source: 'FCSE undergraduate academic calendar',
   today: 'today',
   tomorrow: 'tomorrow',
   unavailable: 'No calendar data available for today.',
